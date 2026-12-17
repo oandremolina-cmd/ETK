@@ -1,0 +1,39 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: etk_mysql_local
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: etk_catalogo
+      MYSQL_USER: etk_user
+      MYSQL_PASSWORD: EtkLocalDb!2026Password
+      MYSQL_ROOT_PASSWORD: EtkRoot!2026Password
+    ports:
+      - "3307:3306"
+    volumes:
+      - etk_mysql_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-pEtkRoot!2026Password"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  web:
+    build: .
+    container_name: etk_web_local
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8088:80"
+    volumes:
+      - ./public_html:/var/www/html
+      - ./app:/var/www/app:ro
+      - ./config:/var/www/config:ro
+      - ./cli:/var/www/cli:ro
+
+volumes:
+  etk_mysql_data:
